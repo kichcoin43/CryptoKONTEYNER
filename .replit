@@ -1,3 +1,4 @@
+modules = ["python-3.11"]
 [agent]
 expertMode = true
 
@@ -11,15 +12,15 @@ author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
-args = "Android Gradle Build"
+args = "Verify CryptoContainer Fixes"
 
 [[workflows.workflow]]
-name = "Android Gradle Build"
+name = "Verify CryptoContainer Fixes"
 author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "cd Kotlin && chmod +x gradlew && ./gradlew assembleDebug --no-build-cache 2>&1 | tail -50"
+args = "python3 verify_fixes.py"
 
 [workflows.workflow.metadata]
 outputType = "console"
