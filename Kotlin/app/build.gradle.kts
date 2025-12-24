@@ -57,4 +57,11 @@ dependencies {
 
     // Gson
     implementation("com.google.code.gson:gson:2.10.1")
+
+    // VirtualApp Framework for app virtualization/cloning
+    implementation("com.github.asLody:VirtualApp:1.0.0")
+    
+    // Additional utilities for virtualization
+    implementation("com.google.code.gson:gson:2.10.1")
+    implementation("org.apache.commons:commons-lang3:3.12.0")
 }

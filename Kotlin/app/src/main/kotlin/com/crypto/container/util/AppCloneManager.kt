@@ -6,10 +6,12 @@ import android.os.Build
 import android.os.Environment
 import android.widget.Toast
 import com.crypto.container.security.Profile
+import com.crypto.container.virtualization.VirtualAppManager
 import java.io.File
 
 /**
- * Менеджер для управления клонированными приложениями и изоляцией их данных
+ * Менеджер для управления клонированными приложениями и их данными
+ * Работает в паре с VirtualAppManager для полной виртуализации
  */
 object AppCloneManager {
     
@@ -17,6 +19,12 @@ object AppCloneManager {
      * Получает изолированную директорию для данных клона приложения
      */
     fun getCloneDataDirectory(context: Context, profile: Profile): File {
+        val container = VirtualAppManager.getContainer(profile.cloneId ?: profile.name)
+        if (container != null) {
+            return container.containerDataDir
+        }
+        
+        // Fallback для старой системы
         val baseDir = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             context.getExternalFilesDir(null)?.parentFile
         } else {
@@ -35,6 +43,11 @@ object AppCloneManager {
      * Получает изолированную директорию для базы данных клона
      */
     fun getCloneDatabaseDirectory(context: Context, profile: Profile): File {
+        val container = VirtualAppManager.getContainer(profile.cloneId ?: profile.name)
+        if (container != null) {
+            return container.virtualDatabaseDir
+        }
+        
         val cloneDir = getCloneDataDirectory(context, profile)
         val dbDir = File(cloneDir, "databases")
         if (!dbDir.exists()) {
@@ -47,6 +60,11 @@ object AppCloneManager {
      * Получает изолированную директорию для SharedPreferences клона
      */
     fun getCloneSharedPrefsDirectory(context: Context, profile: Profile): File {
+        val container = VirtualAppManager.getContainer(profile.cloneId ?: profile.name)
+        if (container != null) {
+            return container.virtualSharedPrefsDir
+        }
+        
         val cloneDir = getCloneDataDirectory(context, profile)
         val prefsDir = File(cloneDir, "shared_prefs")
         if (!prefsDir.exists()) {
@@ -59,6 +77,11 @@ object AppCloneManager {
      * Получает изолированную директорию для кэша клона
      */
     fun getCloneCacheDirectory(context: Context, profile: Profile): File {
+        val container = VirtualAppManager.getContainer(profile.cloneId ?: profile.name)
+        if (container != null) {
+            return container.virtualCacheDir
+        }
+        
         val cloneDir = getCloneDataDirectory(context, profile)
         val cacheDir = File(cloneDir, "cache")
         if (!cacheDir.exists()) {
@@ -76,28 +99,28 @@ object AppCloneManager {
         originalPackageName: String
     ): Boolean {
         return try {
-            val originalDataDir = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                File(context.applicationInfo.dataDir)
-            } else {
-                @Suppress("DEPRECATION")
-                File("/data/data/$originalPackageName")
+            val container = VirtualAppManager.getContainer(profile.cloneId ?: profile.name)
+            if (container == null) {
+                return false
             }
-            
-            val cloneDataDir = getCloneDataDirectory(context, profile)
-            
-            // Создаем структуру директорий для клона
+
+            // Виртуальный контейнер уже инициализирован при создании
+            // Здесь мы просто убеждаемся, что структура создана
             getCloneDatabaseDirectory(context, profile)
             getCloneSharedPrefsDirectory(context, profile)
             getCloneCacheDirectory(context, profile)
             
             // Сохраняем информацию о клоне
-            val cloneInfo = File(cloneDataDir, "clone_info.txt")
+            val cloneInfo = File(container.containerDataDir, "clone_info.txt")
             cloneInfo.writeText(
                 """
                 Clone ID: ${profile.cloneId}
                 Original Package: $originalPackageName
+                Virtual Package: ${container.virtualPackageName}
                 Created: ${System.currentTimeMillis()}
                 Profile Name: ${profile.name}
+                Display Name: ${profile.displayName}
+                Data Dir: ${container.containerDataDir.absolutePath}
                 """.trimIndent()
             )
             
@@ -113,6 +136,12 @@ object AppCloneManager {
      */
     fun deleteCloneData(context: Context, profile: Profile): Boolean {
         return try {
+            val container = VirtualAppManager.getContainer(profile.cloneId ?: profile.name)
+            if (container != null) {
+                return container.destroy()
+            }
+            
+            // Fallback для старой системы
             val cloneDir = getCloneDataDirectory(context, profile)
             if (cloneDir.exists()) {
                 deleteRecursive(cloneDir)
@@ -128,6 +157,11 @@ object AppCloneManager {
      * Получает размер данных клона
      */
     fun getCloneDataSize(context: Context, profile: Profile): Long {
+        val container = VirtualAppManager.getContainer(profile.cloneId ?: profile.name)
+        if (container != null) {
+            return container.getSize()
+        }
+        
         val cloneDir = getCloneDataDirectory(context, profile)
         return if (cloneDir.exists()) {
             getDirectorySize(cloneDir)
@@ -140,6 +174,11 @@ object AppCloneManager {
      * Проверяет, существует ли клон приложения
      */
     fun cloneExists(context: Context, profile: Profile): Boolean {
+        val container = VirtualAppManager.getContainer(profile.cloneId ?: profile.name)
+        if (container != null) {
+            return container.exists()
+        }
+        
         val cloneDir = getCloneDataDirectory(context, profile)
         return cloneDir.exists() && cloneDir.isDirectory
     }
@@ -149,18 +188,16 @@ object AppCloneManager {
      */
     fun getCloneInfo(context: Context, profile: Profile): Map<String, String>? {
         return try {
-            val cloneDir = getCloneDataDirectory(context, profile)
-            val infoFile = File(cloneDir, "clone_info.txt")
-            if (infoFile.exists()) {
-                val lines = infoFile.readLines()
-                lines.associate { line ->
-                    val parts = line.split(":", limit = 2)
-                    if (parts.size == 2) {
-                        parts[0].trim() to parts[1].trim()
-                    } else {
-                        "" to ""
-                    }
-                }.filterKeys { it.isNotEmpty() }
+            val container = VirtualAppManager.getContainer(profile.cloneId ?: profile.name)
+            if (container != null) {
+                mapOf(
+                    "containerId" to (profile.cloneId ?: profile.name),
+                    "virtualPackage" to container.virtualPackageName,
+                    "originalPackage" to (profile.originalPackageName ?: "unknown"),
+                    "dataDir" to container.containerDataDir.absolutePath,
+                    "size" to formatSize(container.getSize()),
+                    "exists" to "${container.exists()}"
+                )
             } else {
                 null
             }
@@ -209,4 +246,3 @@ object AppCloneManager {
         }
     }
 }
-

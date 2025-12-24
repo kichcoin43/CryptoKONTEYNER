@@ -5,19 +5,36 @@ import android.app.Application
 import android.os.Bundle
 import com.crypto.container.db.AppDatabase
 import com.crypto.container.security.PinVault
+import com.crypto.container.virtualization.VirtualAppIntegration
 
 class App : Application() {
     companion object {
         var blockScreenshots: Boolean = true
         var autoLock: Boolean = true
+        
+        // VirtualApp интеграция
+        private var virtualAppIntegration: VirtualAppIntegration? = null
+        
+        fun getVirtualAppIntegration(): VirtualAppIntegration? = virtualAppIntegration
     }
 
     private var activityCount = 0
 
     override fun onCreate() {
         super.onCreate()
+        
         // Инициализация SQLCipher - загрузка нативной библиотеки
-        System.loadLibrary("sqlcipher")
+        try {
+            System.loadLibrary("sqlcipher")
+        } catch (e: Exception) {
+            android.util.Log.w("App", "SQLCipher library not found, database encryption may be unavailable")
+        }
+        
+        // Инициализируем VirtualApp интеграцию для поддержки клонирования приложений
+        virtualAppIntegration = VirtualAppIntegration(this)
+        if (!virtualAppIntegration!!.initialize()) {
+            android.util.Log.e("App", "Failed to initialize VirtualApp integration")
+        }
         
         // Отслеживание жизненного цикла активностей
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
