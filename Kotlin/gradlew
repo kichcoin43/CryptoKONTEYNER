@@ -1,0 +1,3 @@
+#!/bin/bash
+export PATH=/../..:/nix/store/8cn9slibsf1pqzz8p3s4pm2vq2bivdzf-gradle-8.14.2/bin:/nix/store/28qzkr2zsgvzh4pip920raspl1gwd77v-android-tools-35.0.1/bin:/nix/store/wpaw6pr30ggqzd21q60qhclcdg48ljci-python3-3.12.11-env/bin:/nix/store/d6q6v6zg2plfxig3vnkx7fc1iazjybhy-pid1/bin:/nix/store/cmbvpai7z0fqh6ljlgbbdcsx873ilngl-replit-runtime-path/bin:/home/runner/.nix-profile/bin:/home/runner/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+exec java -cp "gradle/wrapper/gradle-wrapper.jar" org.gradle.wrapper.GradleWrapperMain "$@"

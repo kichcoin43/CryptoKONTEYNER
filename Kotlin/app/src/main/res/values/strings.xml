@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CryptoContainer</string>
+    <string name="enter_container">Enter Container</string>
+    <string name="status_setup">First launch. Create PIN to protect container.</string>
+    <string name="status_ready">Container configured. Click to access.</string>
+    <string name="home">Home</string>
+    <string name="browser">Browser</string>
+    <string name="files">Files</string>
+    <string name="settings">Settings</string>
+</resources>
