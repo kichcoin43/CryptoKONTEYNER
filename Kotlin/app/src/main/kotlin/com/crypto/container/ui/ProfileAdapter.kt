@@ -14,6 +14,7 @@ import com.crypto.container.security.ProfileManager
 class ProfileAdapter(
     private var profiles: List<Profile>,
     private val onProfileClick: (Profile) -> Unit,
+    private val onDeleteProfile: (Profile) -> Unit = {},
     private val packageManager: PackageManager? = null,
     private val profileManager: ProfileManager? = null
 ) : RecyclerView.Adapter<ProfileAdapter.ProfileViewHolder>() {
@@ -41,7 +42,6 @@ class ProfileAdapter(
                 holder.ivIcon.setImageDrawable(icon)
                 holder.ivIcon.visibility = View.VISIBLE
                 
-                // Показываем количество клонов для этого приложения
                 val cloneCount = profileManager?.getClonesForApp(profile.originalPackageName)?.size ?: 1
                 holder.tvSubtitle.text = if (cloneCount > 1) {
                     "Клон приложения • $cloneCount клонов"
@@ -60,6 +60,10 @@ class ProfileAdapter(
         }
         
         holder.itemView.setOnClickListener { onProfileClick(profile) }
+        holder.itemView.setOnLongClickListener {
+            onDeleteProfile(profile)
+            true
+        }
     }
 
     override fun getItemCount() = profiles.size

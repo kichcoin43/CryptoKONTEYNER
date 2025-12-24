@@ -69,20 +69,19 @@ class NoteViewActivity : AppCompatActivity() {
             lifecycleScope.launch {
                 try {
                     if (noteId > 0) {
-                        // Обновление существующей заметки
                         val note = getDb().noteDao().getById(noteId)
                         if (note != null) {
                             getDb().noteDao().update(
                                 note.copy(
                                     title = title,
-                                    text = text
+                                    text = text,
+                                    ts = System.currentTimeMillis()
                                 )
                             )
                             Toast.makeText(this@NoteViewActivity, "Заметка сохранена", Toast.LENGTH_SHORT).show()
                             finish()
                         }
                     } else {
-                        // Создание новой заметки
                         getDb().noteDao().insert(
                             Note(
                                 title = title,
@@ -104,5 +103,10 @@ class NoteViewActivity : AppCompatActivity() {
             finish()
         }
     }
-}
 
+    override fun onDestroy() {
+        super.onDestroy()
+        db?.close()
+        db = null
+    }
+}

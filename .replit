@@ -1,2 +1,25 @@
 [agent]
 expertMode = true
+
+[workflows]
+runButton = "Project"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Android Gradle Build"
+
+[[workflows.workflow]]
+name = "Android Gradle Build"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd Kotlin && chmod +x gradlew && ./gradlew assembleDebug --no-build-cache 2>&1 | tail -50"
+
+[workflows.workflow.metadata]
+outputType = "console"
